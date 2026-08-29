@@ -47,7 +47,16 @@ jobs:
 
 
       # ========================================
-      # Run complete FPL snapshot
+      # Restore previous database
+      # ========================================
+
+      - name: Restore database
+        run: |
+          python src/restore_database.py
+
+
+      # ========================================
+      # Create new FPL snapshot
       # ========================================
 
       - name: Run FPL snapshot
@@ -65,13 +74,14 @@ jobs:
 
 
       # ========================================
-      # Validate exported data
+      # Validate CSV exports
       # ========================================
 
       - name: Validate CSV exports
         run: |
           python - <<'PY'
           from pathlib import Path
+          import pandas as pd
 
           required_files = [
               "data/processed/snapshots.csv",
@@ -86,17 +96,31 @@ jobs:
               path = Path(file)
 
               if not path.exists():
-                  raise FileNotFoundError(f"Missing export: {file}")
+                  raise FileNotFoundError(
+                      f"Missing export: {file}"
+                  )
 
               if path.stat().st_size == 0:
-                  raise ValueError(f"Empty export: {file}")
+                  raise ValueError(
+                      f"Empty export: {file}"
+                  )
 
-              print(f"OK: {file}")
+              dataframe = pd.read_csv(path)
+
+              if len(dataframe) == 0:
+                  raise ValueError(
+                      f"No rows in export: {file}"
+                  )
+
+              print(
+                  f"OK: {file} "
+                  f"({len(dataframe)} rows)"
+              )
           PY
 
 
       # ========================================
-      # Commit updated CSV files
+      # Commit updated CSV archive
       # ========================================
 
       - name: Commit updated data
