@@ -73,7 +73,10 @@ def create_snapshot():
     teams = bootstrap["teams"]
     gameweeks = bootstrap["events"]
 
-    snapshot_timestamp = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(timezone.utc)
+
+    snapshot_timestamp = now.isoformat()
+    snapshot_date = now.date().isoformat()
 
     print()
     print("Data received:")
@@ -100,6 +103,33 @@ def create_snapshot():
 
     try:
         cursor = connection.cursor()
+
+        # ====================================
+        # PREVENT DUPLICATE DAILY SNAPSHOTS
+        # ====================================
+
+        cursor.execute(
+            """
+            SELECT
+                snapshot_id,
+                snapshot_timestamp
+            FROM snapshots
+            WHERE DATE(snapshot_timestamp) = ?
+            ORDER BY snapshot_id DESC
+            LIMIT 1
+            """,
+            (snapshot_date,),
+        )
+
+        existing_snapshot = cursor.fetchone()
+
+        if existing_snapshot:
+            print(
+                f"Snapshot already exists for {snapshot_date}: "
+                f"ID {existing_snapshot[0]}"
+            )
+            print("No new snapshot created.")
+            return
 
         # ====================================
         # CREATE SNAPSHOT
