@@ -5,7 +5,7 @@ import pandas as pd
 
 
 # ============================================
-# PATHS
+# PROJECT PATHS
 # ============================================
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -29,6 +29,15 @@ TABLES = [
 
 
 # ============================================
+# VIEWS TO EXPORT
+# ============================================
+
+VIEWS = [
+    "vw_player_explorer",
+]
+
+
+# ============================================
 # MAIN
 # ============================================
 
@@ -48,18 +57,49 @@ def main():
 
     try:
 
+        # ------------------------------------
+        # Export tables
+        # ------------------------------------
+
         for table in TABLES:
 
             print(f"Exporting {table}...")
 
-            query = f"SELECT * FROM {table}"
-
             dataframe = pd.read_sql_query(
-                query,
+                f"SELECT * FROM {table}",
                 connection,
             )
 
             output_path = OUTPUT_DIR / f"{table}.csv"
+
+            dataframe.to_csv(
+                output_path,
+                index=False,
+                encoding="utf-8",
+            )
+
+            print(
+                f"  Rows: {len(dataframe)}"
+            )
+
+            print(
+                f"  Saved: {output_path}"
+            )
+
+        # ------------------------------------
+        # Export analytical views
+        # ------------------------------------
+
+        for view in VIEWS:
+
+            print(f"Exporting {view}...")
+
+            dataframe = pd.read_sql_query(
+                f"SELECT * FROM {view}",
+                connection,
+            )
+
+            output_path = OUTPUT_DIR / f"{view}.csv"
 
             dataframe.to_csv(
                 output_path,
@@ -81,6 +121,7 @@ def main():
         print("============================================")
 
     finally:
+
         connection.close()
 
 

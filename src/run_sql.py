@@ -9,10 +9,14 @@ SQL_PATH = PROJECT_ROOT / "sql" / "exploration.sql"
 
 
 def main():
+
     connection = sqlite3.connect(DB_PATH)
 
     try:
-        sql = SQL_PATH.read_text(encoding="utf-8")
+
+        sql = SQL_PATH.read_text(
+            encoding="utf-8"
+        )
 
         cursor = connection.cursor()
 
@@ -23,18 +27,35 @@ def main():
         ]
 
         for statement in statements:
-            print("\n" + "=" * 60)
+
+            print()
+            print("=" * 60)
             print(statement)
             print("=" * 60)
 
             cursor.execute(statement)
 
-            rows = cursor.fetchall()
+            # SELECT statements return rows.
+            if cursor.description:
 
-            for row in rows:
-                print(row)
+                rows = cursor.fetchall()
+
+                for row in rows:
+                    print(row)
+
+        # Persist CREATE VIEW / DROP VIEW / other changes.
+        connection.commit()
+
+        print()
+        print("SQL execution complete.")
+
+    except Exception:
+
+        connection.rollback()
+        raise
 
     finally:
+
         connection.close()
 
 

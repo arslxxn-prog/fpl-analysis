@@ -90,6 +90,7 @@ jobs:
               "data/processed/gameweeks.csv",
               "data/processed/fixtures.csv",
               "data/processed/gw_player_stats.csv",
+              "data/processed/vw_player_explorer.csv"
           ]
 
           for file in required_files:
