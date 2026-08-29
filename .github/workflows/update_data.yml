@@ -1,0 +1,114 @@
+name: FPL Data Update
+
+on:
+  schedule:
+    # Every Tuesday at 09:00 UTC
+    - cron: "0 9 * * 2"
+
+  workflow_dispatch:
+
+
+jobs:
+  update-fpl-data:
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+
+      # ========================================
+      # Checkout repository
+      # ========================================
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+
+      # ========================================
+      # Set up Python
+      # ========================================
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+
+      # ========================================
+      # Install dependencies
+      # ========================================
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+
+      # ========================================
+      # Run complete FPL snapshot
+      # ========================================
+
+      - name: Run FPL snapshot
+        run: |
+          python src/run_snapshot.py
+
+
+      # ========================================
+      # Export database to CSV
+      # ========================================
+
+      - name: Export CSV files
+        run: |
+          python src/export_csv.py
+
+
+      # ========================================
+      # Validate exported data
+      # ========================================
+
+      - name: Validate CSV exports
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          required_files = [
+              "data/processed/snapshots.csv",
+              "data/processed/players.csv",
+              "data/processed/teams.csv",
+              "data/processed/gameweeks.csv",
+              "data/processed/fixtures.csv",
+              "data/processed/gw_player_stats.csv",
+          ]
+
+          for file in required_files:
+              path = Path(file)
+
+              if not path.exists():
+                  raise FileNotFoundError(f"Missing export: {file}")
+
+              if path.stat().st_size == 0:
+                  raise ValueError(f"Empty export: {file}")
+
+              print(f"OK: {file}")
+          PY
+
+
+      # ========================================
+      # Commit updated CSV files
+      # ========================================
+
+      - name: Commit updated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add data/processed/
+
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+          else
+            git commit -m "Update FPL data"
+            git push
+          fi

@@ -124,12 +124,15 @@ def create_snapshot():
         existing_snapshot = cursor.fetchone()
 
         if existing_snapshot:
-            print(
-                f"Snapshot already exists for {snapshot_date}: "
-                f"ID {existing_snapshot[0]}"
-            )
-            print("No new snapshot created.")
-            return
+           existing_snapshot_id = existing_snapshot[0]
+
+           print(
+           f"Snapshot already exists for {snapshot_date}: "
+           f"ID {existing_snapshot_id}"
+           )
+           print("No new snapshot created.")
+
+           return existing_snapshot_id
 
         # ====================================
         # CREATE SNAPSHOT
@@ -531,6 +534,8 @@ def create_snapshot():
         print(f"Fixtures:    {len(fixtures)}")
         print(f"Database:    {DB_PATH}")
 
+        return snapshot_id
+
     except Exception:
         connection.rollback()
         raise
@@ -540,4 +545,7 @@ def create_snapshot():
 
 
 if __name__ == "__main__":
-    create_snapshot()
+    snapshot_id = create_snapshot()
+
+    if snapshot_id is not None:
+        print(f"Snapshot ID returned: {snapshot_id}")
